@@ -1,0 +1,95 @@
+@startuml architecture
+
+skinparam backgroundColor #FAFAFA
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.5
+
+skinparam node {
+    BackgroundColor #EAF4FB
+    BorderColor #2E86C1
+    FontColor #1A252F
+}
+
+skinparam rectangle {
+    BackgroundColor #EAF4FB
+    BorderColor #2E86C1
+    FontColor #1A252F
+    RoundCorner 12
+}
+
+skinparam actor {
+    BackgroundColor #D5F5E3
+    BorderColor #1E8449
+    FontColor #1A252F
+}
+
+skinparam cloud {
+    BackgroundColor #FEF9E7
+    BorderColor #D4AC0D
+}
+
+skinparam database {
+    BackgroundColor #FDEDEC
+    BorderColor #C0392B
+}
+
+' ── Atores externos ──────────────────────────────────────
+actor "🩺 Perito SASPM"            as PERITO
+actor "🧠 Equipe SAPS\n(Psicólogo / Assistente Social)" as SAPS
+actor "👤 Servidor\n(acompanhado)" as SERVIDOR
+actor "📊 Direção DASS"            as DASS
+actor "🏛️ Progepe"                 as PROGEPE
+
+' ── Browser ──────────────────────────────────────────────
+rectangle "🖥️  Client — Navegador" as BROWSER {
+    rectangle "Interface React\n(TypeScript + Tailwind CSS)" as UI
+    rectangle "🤖 Assistente de IA\nTransformers.js + ONNX Runtime Web" as AI
+}
+
+' ── AWS ──────────────────────────────────────────────────
+cloud "☁️  AWS — Infraestrutura Serverless" as AWS {
+    node "🌐 Route 53\nDNS" as R53
+    node "🔐 Amazon Cognito\nAutenticação" as COG
+    node "🚪 API Gateway\nValidação de token + roteamento" as APIGW
+
+    rectangle "Funções Lambda" as LAMBDAS {
+        node "⚙️ Lambda CRUD\nAcompanhamentos, Atendimentos, Usuários" as LC
+        node "📁 Lambda OBJ\nUpload / Download de Arquivos" as LO
+    }
+
+    database "🗄️ DynamoDB\nAcompanhamentos\nAtendimentos\nUsuários" as DDB
+    node "🪣 Amazon S3\nDocumentos + Modelo ONNX" as S3
+    node "✉️ Amazon SES\nNotificações por E-mail" as SES
+}
+
+' ── Relacionamentos: atores → browser ────────────────────
+PERITO   --> UI
+SAPS     --> UI
+SERVIDOR --> UI
+DASS     --> UI
+PROGEPE  --> UI
+
+' ── Relacionamentos: browser → AWS ───────────────────────
+UI --> R53
+R53 --> COG
+COG --> APIGW
+APIGW --> LC
+APIGW --> LO
+
+' ── Relacionamentos internos AWS ─────────────────────────
+LC --> DDB
+LC --> SES
+LO --> S3
+
+' ── Modelo ONNX → IA no browser ──────────────────────────
+S3 --> AI : "Download único\ndo modelo ONNX"
+AI --> UI : "Valida critérios\nCID-F e duração"
+
+' ── Notificações ─────────────────────────────────────────
+SES --> SAPS    : "Novo encaminhamento"
+SES --> PERITO  : "Status atualizado"
+SES --> DASS    : "Relatório trimestral"
+
+@enduml

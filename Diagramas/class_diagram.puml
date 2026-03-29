@@ -1,0 +1,155 @@
+@startuml class_diagram
+
+skinparam backgroundColor #FAFAFA
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classBackgroundColor #EAF4FB
+skinparam classBorderColor #2E86C1
+skinparam classFontColor #1A252F
+skinparam classAttributeFontColor #1A252F
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.5
+skinparam stereotypeCBackgroundColor #D5F5E3
+skinparam stereotypeCBorderColor #1E8449
+
+' ── Enumerações ──────────────────────────────────────────
+
+enum StatusAcompanhamento {
+    SOLICITADO
+    EM_ANDAMENTO
+    ENCERRADO
+    RECUSADO_PELO_SERVIDOR
+}
+
+enum MotivoEncerramento {
+    ALTA_CLINICA
+    INICIATIVA_DO_SERVIDOR
+    AUSENCIA_DE_AFASTAMENTOS
+}
+
+enum Modalidade {
+    PRESENCIAL
+    REMOTO
+    VISITA_DOMICILIAR
+}
+
+enum StatusAtendimento {
+    AGENDADO
+    REALIZADO
+    CANCELADO
+}
+
+enum TipoDocumento {
+    FORMULARIO_SOLICITACAO
+    PRONTUARIO
+    RELATORIO_TRIMESTRAL
+    TERMO_ENCAMINHAMENTO
+}
+
+enum EspecialidadeSAPS {
+    PSICOLOGO
+    ASSISTENTE_SOCIAL
+}
+
+' ── Usuários ─────────────────────────────────────────────
+
+class Servidor {
+    +String siape
+    +String cpf
+    +String nome
+    +String email
+    +String telefone
+    +String setor
+    +String campus
+}
+
+class Perito {
+    +String siape
+    +String cpf
+    +String nome
+    +String email
+}
+
+class ProfissionalSAPS {
+    +String siape
+    +String cpf
+    +String nome
+    +String email
+    +EspecialidadeSAPS especialidade
+}
+
+class GestorDASS {
+    +String siape
+    +String nome
+    +String email
+}
+
+' ── Entidades principais ──────────────────────────────────
+
+class AcompanhamentoPsicossocial {
+    +String id
+    +String cid
+    +Integer duracaoAfastamento
+    +Boolean concordanciaServidor
+    +StatusAcompanhamento status
+    +Date dataSolicitacao
+    +Date dataInicio
+    +Date dataEncerramento
+    +MotivoEncerramento motivoEncerramento
+}
+
+class Atendimento {
+    +String id
+    +Date data
+    +String horario
+    +Modalidade modalidade
+    +StatusAtendimento status
+    +String observacoes
+}
+
+class Documento {
+    +String id
+    +TipoDocumento tipo
+    +String urlS3
+    +Date dataEmissao
+}
+
+class RelatorioTrimestral {
+    +String id
+    +String periodo
+    +Integer totalServidoresAcompanhados
+    +Integer totalAfastamentosCIDF
+    +Date dataEnvio
+    +String urlS3
+}
+
+class EncaminhamentoRedeApoio {
+    +String id
+    +String profissionalIndicado
+    +String especialidade
+    +Date dataEncaminhamento
+    +String urlTermoS3
+}
+
+' ── Relacionamentos ───────────────────────────────────────
+
+AcompanhamentoPsicossocial "1" --> "1"    Servidor                 : acompanha
+AcompanhamentoPsicossocial "1" --> "1"    Perito                   : solicitadoPor
+AcompanhamentoPsicossocial "1" --> "0..*" Atendimento              : possui
+AcompanhamentoPsicossocial "1" --> "0..*" Documento                : armazena
+AcompanhamentoPsicossocial "1" --> "0..*" EncaminhamentoRedeApoio  : gera
+AcompanhamentoPsicossocial  --> StatusAcompanhamento
+AcompanhamentoPsicossocial  --> MotivoEncerramento
+
+Atendimento "0..*" --> "1" ProfissionalSAPS : conduzidoPor
+Atendimento --> Modalidade
+Atendimento --> StatusAtendimento
+
+Documento --> TipoDocumento
+
+RelatorioTrimestral "0..*" --> "1" GestorDASS       : enviadoPara
+RelatorioTrimestral "0..*" --> "1" ProfissionalSAPS : geradoPor
+
+ProfissionalSAPS --> EspecialidadeSAPS
+
+@enduml
